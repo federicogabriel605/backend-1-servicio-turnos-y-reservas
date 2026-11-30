@@ -1,17 +1,8 @@
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { BookingManager } from '../managers/BookingManager.js';
-import { ServiceManager } from '../managers/ServiceManager.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const bookingManager = new BookingManager(path.resolve(__dirname, '../data/bookings.json'));
-const serviceManager = new ServiceManager(path.resolve(__dirname, '../data/services.json'));
+import { bookingsService } from '../services/bookings.service.js';
 
 export const createBooking = async (req, res) => {
   try {
-    const newBooking = await bookingManager.createBooking(req.body);
+    const newBooking = await bookingsService.createBooking(req.body);
     return res.status(201).json({ status: 'success', data: newBooking });
   } catch (error) {
     return res.status(400).json({ status: 'error', message: error.message });
@@ -21,7 +12,7 @@ export const createBooking = async (req, res) => {
 export const getBookingById = async (req, res) => {
   try {
     const { bid } = req.params;
-    const booking = await bookingManager.getBookingById(bid);
+    const booking = await bookingsService.getBookingById(bid);
 
     if (!booking) {
       return res.status(404).json({ status: 'error', message: 'Reserva no encontrada' });
@@ -36,20 +27,12 @@ export const getBookingById = async (req, res) => {
 export const addServiceToBooking = async (req, res) => {
   try {
     const { bid, sid } = req.params;
+    const { quantity } = req.body || {};
 
-    // Validación de existencia del servicio en la capa controller
-    const service = await serviceManager.getServiceById(sid);
-    if (!service) {
-      return res.status(404).json({ status: 'error', message: 'Servicio no encontrado' });
-    }
-
-    const updatedBooking = await bookingManager.addServiceToBooking(bid, sid);
-    if (!updatedBooking) {
-      return res.status(404).json({ status: 'error', message: 'Reserva no encontrada' });
-    }
-
+    const updatedBooking = await bookingsService.addServiceToBooking(bid, sid, quantity);
     return res.status(200).json({ status: 'success', data: updatedBooking });
   } catch (error) {
-    return res.status(500).json({ status: 'error', message: error.message });
+    const status = error.statusCode || 400;
+    return res.status(status).json({ status: 'error', message: error.message });
   }
 };

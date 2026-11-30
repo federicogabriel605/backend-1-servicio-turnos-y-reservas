@@ -7,5 +7,13 @@
     "price": 2500,
     "category": "Peluquería",
     "available": true
+  },
+  {
+    "id": "b7fa8174-dcae-4ac8-bf74-5a3fa58cb276",
+    "name": "Corte Clásico",
+    "price": 4500,
+    "duration": 30,
+    "category": "Cabello",
+    "available": true
   }
 ]
