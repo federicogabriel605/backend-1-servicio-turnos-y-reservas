@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { bookingsRepository } from '../repositories/bookings.repository.js';
 import { servicesService } from './services.service.js';
 
@@ -12,19 +11,40 @@ export class BookingsService {
   }
 
   async createBooking(data) {
-    const { clientName, clientEmail, date, time } = data;
-    if (!clientName || !clientEmail || !date || !time) {
-      throw new Error('Todos los campos son obligatorios: clientName, clientEmail, date, time');
+    const { clientName, clientEmail, clientPhone, date, time, service } = data;
+
+    if (!clientName || !clientEmail || !date || !service) {
+      throw new Error('Todos los campos son obligatorios: clientName, clientEmail, date, service');
     }
 
+    // 1. Validar que el servicio exista en Mongo
+    const existingService = await this.servicesService.getServiceById(service);
+    if (!existingService) {
+      const error = new Error('El servicio especificado no existe');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    // 2. Combinar fecha y hora en un Date de JavaScript si vienen separados
+    let appointmentDate;
+    if (time) {
+      appointmentDate = new Date(`${date}T${time}:00.000Z`);
+    } else {
+      appointmentDate = new Date(date);
+    }
+
+    if (isNaN(appointmentDate.getTime())) {
+      throw new Error('Formato de fecha u hora inválido');
+    }
+
+    // 3. Documento compatible con appointmentSchema
     const newBooking = {
-      id: randomUUID(),
+      service,
       clientName,
       clientEmail,
-      date,
-      time,
-      status: 'pending',
-      services: []
+      clientPhone: clientPhone || '',
+      date: appointmentDate,
+      status: 'pending'
     };
 
     return await this.bookingRepository.create(newBooking);
@@ -35,7 +55,6 @@ export class BookingsService {
   }
 
   async addServiceToBooking(bookingId, serviceId, quantity = 1) {
-    // 1. Validar existencia del servicio
     const service = await this.servicesService.getServiceById(serviceId);
     if (!service) {
       const error = new Error('Servicio no encontrado');
@@ -43,7 +62,6 @@ export class BookingsService {
       throw error;
     }
 
-    // 2. Validar existencia de la reserva
     const booking = await this.bookingRepository.getById(bookingId);
     if (!booking) {
       const error = new Error('Reserva no encontrada');
@@ -51,8 +69,12 @@ export class BookingsService {
       throw error;
     }
 
-    // 3. Regla de negocio: si el servicio ya existe, sumar quantity; si no, agregarlo
-    const serviceIndex = booking.services.findIndex((s) => s.service === serviceId);
+    // Si el modelo maneja un array de servicios opcional
+    if (!Array.isArray(booking.services)) {
+      booking.services = [];
+    }
+
+    const serviceIndex = booking.services.findIndex((s) => String(s.service) === String(serviceId));
     const qtyToAdd = Number(quantity) > 0 ? Number(quantity) : 1;
 
     if (serviceIndex !== -1) {

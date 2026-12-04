@@ -1,8 +1,12 @@
-import { bookingsDAO } from '../dao/bookings.dao.js';
+import { bookingMongoDAO } from '../dao/mongo/booking.mongo.dao.js';
 
 export class BookingsRepository {
-  constructor(dao = bookingsDAO) {
+  constructor(dao = bookingMongoDAO) {
     this.dao = dao;
+  }
+
+  async getAll(filter = {}) {
+    return await this.dao.getAll(filter);
   }
 
   async getById(id) {
@@ -16,7 +20,10 @@ export class BookingsRepository {
   async update(id, updateData) {
     return await this.dao.update(id, updateData);
   }
+
+  async delete(id) {
+    return await this.dao.delete(id);
+  }
 }
 
 export const bookingsRepository = new BookingsRepository();
-

@@ -1,7 +1,7 @@
-import { servicesDAO } from '../dao/services.dao.js';
+import { serviceMongoDAO } from '../dao/mongo/service.mongo.dao.js';
 
 export class ServicesRepository {
-  constructor(dao = servicesDAO) {
+  constructor(dao = serviceMongoDAO) {
     this.dao = dao;
   }
 
