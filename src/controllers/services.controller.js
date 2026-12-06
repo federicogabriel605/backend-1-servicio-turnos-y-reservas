@@ -2,8 +2,8 @@ import { servicesService } from '../services/services.service.js';
 
 export const getServices = async (req, res) => {
   try {
-    const services = await servicesService.getServices(req.query);
-    return res.status(200).json({ status: 'success', data: services });
+    const result = await servicesService.getServices(req.query);
+    return res.status(200).json(result);
   } catch (error) {
     return res.status(500).json({ status: 'error', message: error.message });
   }

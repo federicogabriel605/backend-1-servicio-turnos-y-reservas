@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { servicesRepository } from '../repositories/services.repository.js';
 
 export class ServicesService {
@@ -6,25 +5,28 @@ export class ServicesService {
     this.repository = repository;
   }
 
-  async getServices(filters = {}) {
-    let services = await this.repository.getAll();
-    const { category, available } = filters;
+  async getServices(queryParams = {}) {
+    const {
+      category,
+      available,
+      page = 1,
+      limit = 10,
+      sortBy = 'price',
+      order = 'asc'
+    } = queryParams;
 
-    if (category) {
-      services = services.filter(
-        (s) => s.category.toLowerCase() === category.toLowerCase()
-      );
-    }
-
-    if (available !== undefined) {
-      const isAvailable = available === 'true' || available === true;
-      services = services.filter((s) => s.available === isAvailable);
-    }
-
-    return services;
+    // Delegamos la consulta avanzada al repositorio
+    return await this.repository.getPaginated({
+      category,
+      available,
+      page: Number(page),
+      limit: Number(limit),
+      sortBy,
+      order
+    });
   }
 
-  // Alias para que tu server.js o cualquier llamado a getAllServices funcione sin errores
+  // Alias para compatibilidad con llamadas existentes de Socket.io o vistas
   async getAllServices(filters = {}) {
     return await this.getServices(filters);
   }
@@ -39,13 +41,11 @@ export class ServicesService {
       throw new Error('Todos los campos son obligatorios: name, price, duration, category');
     }
 
-    // Acepta tanto 'available' como 'isActive'
-    const isAvailable = data.available !== undefined 
-      ? Boolean(data.available) 
+    const isAvailable = data.available !== undefined
+      ? Boolean(data.available)
       : (data.isActive !== undefined ? Boolean(data.isActive) : true);
 
     const newService = {
-      id: randomUUID(),
       name,
       description: data.description || '',
       price: Number(price),
@@ -61,7 +61,7 @@ export class ServicesService {
     const service = await this.repository.getById(id);
     if (!service) return null;
 
-    const { id: _, ...safeData } = updateData;
+    const { id: _, _id: __, ...safeData } = updateData;
     return await this.repository.update(id, safeData);
   }
 

@@ -16,7 +16,11 @@ io.on('connection', (socket) => {
   socket.on('service:create', async (serviceData) => {
     try {
       await servicesService.createService(serviceData);
-      const updatedServices = await servicesService.getAllServices();
+      
+      const result = await servicesService.getAllServices();
+      // Extraemos el array de payload para emitir la lista limpia
+      const updatedServices = Array.isArray(result) ? result : (result?.payload || []);
+
       io.emit('services:updated', updatedServices);
     } catch (error) {
       socket.emit('service:error', { message: error.message });

@@ -1,49 +1,41 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const BOOKINGS_PATH = path.resolve(__dirname, '../data/bookings.json');
+import { BookingModel } from '../models/booking.model.js';
 
 export class BookingsDAO {
-  constructor(filePath = BOOKINGS_PATH) {
-    this.path = filePath;
+  constructor(model = BookingModel) {
+    this.model = model;
   }
 
-  async #readFile() {
-    try {
-      const data = await fs.readFile(this.path, 'utf-8');
-      return JSON.parse(data);
-    } catch {
-      return [];
-    }
+  // Trae todas las reservas con los datos del servicio populados
+  async getAll() {
+    return await this.model
+      .find()
+      .populate('services.service')
+      .lean();
   }
 
-  async #writeFile(data) {
-    await fs.writeFile(this.path, JSON.stringify(data, null, 2), 'utf-8');
-  }
-
+  // Trae la reserva por ID con los servicios asociados completos
   async getById(id) {
-    const bookings = await this.#readFile();
-    return bookings.find((b) => b.id === id) || null;
+    return await this.model
+      .findById(id)
+      .populate('services.service')
+      .lean();
   }
 
+  // Crea la reserva en MongoDB con las referencias ObjectId
   async create(bookingData) {
-    const bookings = await this.#readFile();
-    bookings.push(bookingData);
-    await this.#writeFile(bookings);
-    return bookingData;
+    return await this.model.create(bookingData);
   }
 
+  // Actualiza la reserva por ID
   async update(id, updateData) {
-    const bookings = await this.#readFile();
-    const index = bookings.findIndex((b) => b.id === id);
-    if (index === -1) return null;
+    return await this.model
+      .findByIdAndUpdate(id, updateData, { new: true })
+      .lean();
+  }
 
-    bookings[index] = { ...bookings[index], ...updateData };
-    await this.#writeFile(bookings);
-    return bookings[index];
+  // Elimina la reserva si hiciera falta
+  async delete(id) {
+    return await this.model.findByIdAndDelete(id).lean();
   }
 }
 
