@@ -1,0 +1,32 @@
+<h1>Gestión de Servicios</h1>
+
+<section class="form-container">
+  <h2>Agregar Nuevo Servicio</h2>
+  <form id="createServiceForm">
+    <input type="text" id="name" placeholder="Nombre del servicio" required />
+    <input type="text" id="description" placeholder="Descripción" />
+    <input type="text" id="category" placeholder="Categoría (ej: Estética)" required />
+    <input type="number" id="price" placeholder="Precio" required />
+    <input type="number" id="duration" placeholder="Duración en minutos" required />
+    <button type="submit">Crear Servicio</button>
+  </form>
+</section>
+
+<section>
+  <h2>Listado de Servicios</h2>
+  <div id="servicesList" class="cards-grid">
+    {{#each services}}
+      <div class="card" id="service-{{this._id}}">
+        <h3>{{this.name}}</h3>
+        <p><strong>Descripción:</strong> {{this.description}}</p>
+        <p><strong>Categoría:</strong> {{this.category}}</p>
+        <p><strong>Precio:</strong> ${{this.price}}</p>
+        <p><strong>Duración:</strong> {{this.duration}} min</p>
+        <p><strong>Disponibilidad:</strong> {{#if this.isActive}}Disponible{{else}}No disponible{{/if}}</p>
+      </div>
+    {{/each}}
+  </div>
+</section>
+
+
+

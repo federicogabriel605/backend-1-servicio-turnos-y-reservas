@@ -1,4 +1,12 @@
 node_modules/
 .env
+.env.*
+!.env.example
 .postman/
 postman/
+
+# Archivos de sistema y logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

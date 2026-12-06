@@ -1,0 +1,20 @@
+<h1>Listado de Reservas</h1>
+
+<div class="cards-grid">
+  {{#if bookings.length}}
+    {{#each bookings}}
+      <div class="card">
+        <h3>Cliente: {{this.clientName}}</h3>
+        <p><strong>Email:</strong> {{this.clientEmail}}</p>
+        <p><strong>Teléfono:</strong> {{this.clientPhone}}</p>
+        <p><strong>Fecha y hora:</strong> {{this.date}}</p>
+        <p><strong>Estado:</strong> {{this.status}}</p>
+        {{#if this.service}}
+          <p><strong>Servicio:</strong> {{this.service.name}} (${{this.service.price}})</p>
+        {{/if}}
+      </div>
+    {{/each}}
+  {{else}}
+    <p>No hay reservas registradas por el momento.</p>
+  {{/if}}
+</div>

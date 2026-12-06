@@ -1,0 +1,26 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}} - Sistema de Turnos</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="/views/services">Servicios</a>
+    <a href="/views/bookings">Reservas</a>
+  </nav>
+
+  <main class="container">
+    {{{body}}}
+  </main>
+
+  <!-- 1. Librería cliente de Socket.io (la sirve tu propio servidor) -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- 2. Tu script personalizado -->
+  <script src="/js/socket.js"></script>
+</body>
+</html>

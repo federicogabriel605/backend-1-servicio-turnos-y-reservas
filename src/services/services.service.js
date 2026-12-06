@@ -24,6 +24,11 @@ export class ServicesService {
     return services;
   }
 
+  // Alias para que tu server.js o cualquier llamado a getAllServices funcione sin errores
+  async getAllServices(filters = {}) {
+    return await this.getServices(filters);
+  }
+
   async getServiceById(id) {
     return await this.repository.getById(id);
   }
@@ -34,13 +39,19 @@ export class ServicesService {
       throw new Error('Todos los campos son obligatorios: name, price, duration, category');
     }
 
+    // Acepta tanto 'available' como 'isActive'
+    const isAvailable = data.available !== undefined 
+      ? Boolean(data.available) 
+      : (data.isActive !== undefined ? Boolean(data.isActive) : true);
+
     const newService = {
       id: randomUUID(),
       name,
+      description: data.description || '',
       price: Number(price),
       duration: Number(duration),
       category,
-      available: data.available !== undefined ? Boolean(data.available) : true
+      available: isAvailable
     };
 
     return await this.repository.create(newService);
