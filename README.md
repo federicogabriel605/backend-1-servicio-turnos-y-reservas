@@ -1,28 +1,33 @@
- - Sistema de Gestión de Turnos y Reservas
+ Sistema de Gestión de Turnos y Reservas - Barbería
 Descripción del proyecto
-Este proyecto consiste en el desarrollo de un sistema backend para una barbería, orientado a la gestión de sus servicios y reservas de turnos.
+Sistema backend profesional para la administración de servicios y reservas de una barbería.
 
-En esta etapa, el proyecto ha sido refactorizado implementando una arquitectura en capas con patrones DAO y Repository, separando responsabilidades para facilitar el mantenimiento, la escalabilidad y preparar el sistema para futuras migraciones de persistencia (como bases de datos NoSQL/SQL).
+El proyecto cuenta con una arquitectura organizada en capas aplicando patrones DAO y Repository, persistencia en la nube mediante MongoDB Atlas y Mongoose, validación de esquemas con Zod, consultas avanzadas (paginación, filtros y ordenamiento con mongoose-paginate-v2), relaciones con populate, vistas renderizadas con Handlebars y comunicación en tiempo real mediante WebSockets (Socket.io).
 
 Arquitectura en Capas
 El flujo de información y responsabilidades dentro de la aplicación sigue el siguiente esquema:
 
-Router -> Controller -> Service -> Repository -> DAO -> Archivo JSON
+Cliente / Vista / Postman -> Router -> Controller -> Service -> Repository -> DAO (Mongoose Model) -> MongoDB Atlas
 
 Responsabilidades por Capa:
-Router (src/routes/): Define los endpoints HTTP y asocia cada ruta con su respectiva función controladora.
-Controller (src/controllers/): Recibe las solicitudes HTTP (req), extrae parámetros (params, query, body), delega la ejecución al Service correspondiente y responde con el estado HTTP y formato JSON adecuado (res).
-Service (src/services/): Contiene la lógica y reglas de negocio de la aplicación (validaciones, asignación de identificadores, cálculo de incrementos). No conoce la existencia de req ni res.
-Repository (src/repositories/): Actúa como abstracción de acceso a datos sin contener reglas de negocio, comunicando los servicios con los DAOs.
-DAO - Data Access Object (src/dao/): Encargado exclusivo de la persistencia de datos (lectura y escritura en archivos JSON mediante fs/promises).
+Router (src/routes/): Define los endpoints HTTP y rutas de vistas, vinculando cada una con su controlador o middleware de validación correspondiente.
+Controller (src/controllers/): Recibe las solicitudes HTTP (req), extrae parámetros (params, query, body), delega la ejecución al Service y responde con el código HTTP y formato JSON adecuado (res).
+Service (src/services/): Contiene la lógica y reglas del negocio (validaciones, cálculos, manejo de estados). No conoce la existencia de objetos req ni res.
+Repository (src/repositories/): Abstrae el acceso a los datos comunicando los servicios con los DAOs.
+DAO (src/dao/): Encargado exclusivo de la persistencia y de las operaciones directas contra la base de datos MongoDB.
+
 
 Estructura del Proyecto
+
+```text
 src/
   config/
     env.config.js
+    db.config.js
   controllers/
     services.controller.js
     bookings.controller.js
+    views.controller.js
   services/
     services.service.js
     bookings.service.js
@@ -30,14 +35,32 @@ src/
     services.repository.js
     bookings.repository.js
   dao/
-    services.dao.js
-    bookings.dao.js
+    service.mongo.dao.js
+    booking.mongo.dao.js
+    models/
+      service.model.js
+      booking.model.js
   routes/
     services.router.js
     bookings.router.js
-  data/
-    services.json
-    bookings.json
+    views.router.js
+  views/
+    layouts/
+      main.handlebars
+    services.handlebars
+    bookings.handlebars
+  public/
+    js/
+      socket.js
+    css/
+      styles.css
+  sockets/
+    socket.js
+  middlewares/
+    validate.middleware.js
+  schemas/
+    service.schema.js
+    booking.schema.js
   app.js
   server.js
 .env.example
@@ -45,33 +68,42 @@ src/
 package.json
 README.md
 
-
-Endpoints de la API
-
+Endpoints de la API REST
 Servicios (/api/services)
-GET /api/services : Obtiene el listado de servicios (admite filtros por category y available).
-GET /api/services/:sid : Obtiene el detalle de un servicio por su ID.
-POST /api/services : Crea un nuevo servicio.
-PUT /api/services/:sid : Actualiza los datos de un servicio existente.
-DELETE /api/services/:sid : Elimina un servicio por su ID.
+GET /api/services: Listado con soporte de paginación (page, limit), filtros (category, available) y ordenamiento (sortBy, order). Devuelve formato estandarizado con metadatos (totalPages, hasPrevPage, hasNextPage, etc.).
+GET /api/services/:sid: Detalle de un servicio por su ID (_id).
+POST /api/services: Crea un nuevo servicio (validado mediante esquema Zod).
+PUT /api/services/:sid: Actualiza los datos de un servicio existente.
+DELETE /api/services/:sid: Elimina un servicio por su ID.
 Reservas (/api/bookings)
-POST /api/bookings : Crea una nueva reserva.
-GET /api/bookings/:bid : Obtiene el detalle de una reserva por su ID.
-POST /api/bookings/:bid/services/:sid : Agrega un servicio a una reserva. Si el servicio ya existía en la reserva, incrementa su quantity.
+GET /api/bookings: Lista todas las reservas aplicando populate sobre los servicios vinculados.
+GET /api/bookings/:bid: Detalle de una reserva puntual por ID con servicios populados.
+POST /api/bookings: Crea una nueva reserva vinculando servicios existentes mediante sus ObjectId de MongoDB.
+Vistas Web (/views)
+GET /views/services: Formulario de alta y listado de servicios sincronizado en tiempo real con WebSockets (Socket.io).
+GET /views/bookings: Listado de reservas activas con la información populada de cada servicio.
 Tecnologías Utilizadas
-Node.js
+Node.js (v24 con ESM)
 Express.js
-JavaScript (ES Modules)
+MongoDB Atlas & Mongoose (mongoose-paginate-v2)
+Handlebars
+Socket.io
+Zod
 dotenv
-FileSystem (fs/promises)
 Instalación y Ejecución
 Clonar el repositorio: git clone URL_DEL_REPOSITORIO cd CARPETA_DEL_PROYECTO
 
 Instalar dependencias: npm install
 
-Configurar variables de entorno: Crear un archivo .env en la raíz tomando como base el archivo .env.example: PORT=8080 NODE_ENV=development
+Configurar variables de entorno: Crear un archivo .env en la raíz del proyecto tomando como base .env.example: PORT=8081 MONGO_URI=mongodb+srv://<usuario>:<password>@cluster.mongodb.net/barberia?retryWrites=true&w=majority NODE_ENV=development
 
-Ejecutar la aplicación: npm start
+Ejecutar la aplicación:
+
+Modo desarrollo
+npm run dev
+
+Modo producción
+npm start
 
 Autor
-Proyecto desarrollado como parte de la formación en Programación Backend 1 por Federico Gabriel - Coderhouse.
+Proyecto desarrollado por Federico Gabriel como parte de la formación en Programación Backend I en Coderhouse.
